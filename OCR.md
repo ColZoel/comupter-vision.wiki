@@ -42,11 +42,11 @@ There are options to thread (read several images at the same time) with Pytesser
 ### Tesserocr
 If speed is an issue or you would like to access word or character attributes such as boldness, letter case (e.g., uppercase or lowercase letters) or identify the font type, you should use [Tesserocr](https://github.com/sirfz/tesserocr). This wrapper wraps to C++ and only loads the model once. Threading is also available. 
 
-Unlike Pytesseract, most of the preprocessing such as skew adjustment and line recognition is done in-house, resulting in less written code for you. 
+Unlike Pytesseract, most of the preprocessing such as skew adjustment and line recognition are done in-house, resulting in less written code for you. 
 
 #### Install
 
-In Colab, you can import Pytesserect like normal, but there is a bit of a process to import Tesserocr. 
+In Colab, you can import Pytesserect like normal, but there is an extra step to import Tesserocr. 
 
     $ !apt-get install tesseract-ocr libtesseract-dev libleptonica-dev  pkg-config --quiet
     $ !pip install tesserocr --quiet
@@ -72,14 +72,47 @@ I have a [Colab tutorial](https://colab.research.google.com/drive/161l8peGbFeoFr
 ## Tesserocr
 Tesserocr has plenty of functionality. I will show here how to return text from an image and identify certain characteristics of that text, such as its case (e.g., uppercase or lowercase), whether it is bolded, and identify the font type. 
 
+Note that Tesserocr works well with [Pillow](https://pillow.readthedocs.io/en/stable/handbook/overview.html), but cannot read OpenCV images. 
+IF you plan to use OpenCV for advance image processing, there is a workaround. 
+     
+    from PIL import Image
+    pil_image = cv2.cvtColor(cv2_image, cv2.COLOR_BGR2RGB)
+    pil_image = Image.fromarray(pil_image)
+
+Notice that we change the color mapping before creating a Pillow image from the image array. 
+
 ### Read Text
-There are two ways to read text: use ``PyTessBaseAPI`` in a ``with`` function or the ``.getstring()`` attribute. 
+
+####API
+There are a few ways to read text: use ``PyTessBaseAPI`` in a ``with`` function, the ``.image_to_string()`` or ``file_to_string`` attributes. 
 
     from tesserocr import PyTessBaseAPI
     with PyTessBaseAPI() as api:    # with loop will close the API automatically after all images have been read
         api.SetImageFile(img)
-        print(api.GetUTF8Text())  # actual text reading
+        api.GetUTF8Text()  # actual text reading
         print(api.AllWordConfidences()) # returns a grid of % confidence for the accuracy of each word
     
+True, you don't have to use a ``with`` function, but then you would need to explicitly close the OCR reader when you are done using it by calling ``api.End()``. 
 
+#### image_to_string
 
+    from PIL import Image
+    image = Image.open('sample.jpg')
+    print(tesserocr.image_to_text(image))  # print ocr text from image
+    # or
+    print(tesserocr.file_to_text('sample.jpg'))
+
+This method can be used to thread images using mutiple CPU cores. See the [docs] (https://tesseract-ocr.github.io/tessdoc/FAQ#can-i-increase-speed-of-ocr). 
+
+### Using Word Attributes
+
+In Tesserocr, Word Attributes denote the various "layers" within the text which include words and characters. You have to explicitily access these layers: 
+    from tesserocr import PyTessBaseAPI, RIL, iterate_level
+    with PyTessBaseAPI() as api:
+        api.SetImageFile(img)
+        api.Recognize()  # similar to GetUTF8Text() but doesn't require a specific encoding. 
+        ri = api.GetIterator()  
+        level = RIL.SYMBOL  # Symbol is character, there are other levels you can access 
+        for r in iterate_level(ri, level):
+            symbol = r.GetUTF8Text(level)  
+            conf = r.Confidence(level)
