@@ -108,6 +108,7 @@ This method can be used to thread images using mutiple CPU cores. See the [docs]
 
 In Tesserocr, Word Attributes denote the various "layers" within the text which include words and characters. You have to explicitily access these layers: 
     from tesserocr import PyTessBaseAPI, RIL, iterate_level
+    
     with PyTessBaseAPI() as api:
         api.SetImageFile(img)
         api.Recognize()  # similar to GetUTF8Text() but doesn't require a specific encoding. 
