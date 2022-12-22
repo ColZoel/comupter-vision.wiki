@@ -27,6 +27,8 @@ If your computer has Apple Silicon:
 otherwise:
 `$ brew install Tesseract`
 
+## Google Colab
+If you use a Colab environment, the most recent Tesseract is already installed. You may need to update to a different version depending on what you want to do (for example, see NLP). 
 
 # Creating the project
 
@@ -42,8 +44,42 @@ If speed is an issue or you would like to access word or character attributes su
 
 Unlike Pytesseract, most of the preprocessing such as skew adjustment and line recognition is done in-house, resulting in less written code for you. 
 
+#### Install
+
+In Colab, you can import Pytesserect like normal, but there is a bit of a process to import Tesserocr. 
+
+    $ !apt-get install tesseract-ocr libtesseract-dev libleptonica-dev  pkg-config --quiet
+    $ !pip install tesserocr --quiet
+    $ import tesserocr
+
+The ``--quiet`` option is only to prevent the console from printing every dependency it downloads (it just makes things look nicer). 
+
 ## preprocessing
 
 Like most computer vision projects, you will need to perform some kind of preprocessing prior to passing an image through an OCR. There are many ways to do this, but one of the easiest and most efficient packages is [OpenCV](https://opencv.org/). 
 
+To install:
+
+On MacOS ``$ brew install opencv``
+or (in general) `` $ pip install opencv-python``
+
+
+
 I have a [Colab tutorial](https://colab.research.google.com/drive/161l8peGbFeoFrGQazRXpG9pU-4tPiGCs?usp=sharing) prepared for how to use OpenCV for preprocessing. The notebook and Python files are available in this [repository](https://github.com/ColZoel/comupter-vision). 
+
+# Implementation
+
+## Tesserocr
+Tesserocr has plenty of functionality. I will show here how to return text from an image and identify certain characteristics of that text, such as its case (e.g., uppercase or lowercase), whether it is bolded, and identify the font type. 
+
+### Read Text
+There are two ways to read text: use ``PyTessBaseAPI`` in a ``with`` function or the ``.getstring()`` attribute. 
+
+    from tesserocr import PyTessBaseAPI
+    with PyTessBaseAPI() as api:    # with loop will close the API automatically after all images have been read
+        api.SetImageFile(img)
+        print(api.GetUTF8Text())  # actual text reading
+        print(api.AllWordConfidences()) # returns a grid of % confidence for the accuracy of each word
+    
+
+
