@@ -73,7 +73,7 @@ I have a [Colab tutorial](https://colab.research.google.com/drive/161l8peGbFeoFr
 Tesserocr has plenty of functionality. I will show here how to return text from an image and identify certain characteristics of that text, such as its case (e.g., uppercase or lowercase), whether it is bolded, and identify the font type. 
 
 Note that Tesserocr works well with [Pillow](https://pillow.readthedocs.io/en/stable/handbook/overview.html), but cannot read OpenCV images. 
-IF you plan to use OpenCV for advance image processing, there is a workaround. 
+IF you plan to use OpenCV for advanced image processing, there is a workaround. 
      
     from PIL import Image
     pil_image = cv2.cvtColor(cv2_image, cv2.COLOR_BGR2RGB)
@@ -98,22 +98,52 @@ True, you don't have to use a ``with`` function, but then you would need to expl
 
     from PIL import Image
     image = Image.open('sample.jpg')
-    print(tesserocr.image_to_text(image))  # print ocr text from image
+    print(tesserocr.image_to_text(image))  # print OCR text from image
     # or
     print(tesserocr.file_to_text('sample.jpg'))
 
-This method can be used to thread images using mutiple CPU cores. See the [docs] (https://tesseract-ocr.github.io/tessdoc/FAQ#can-i-increase-speed-of-ocr). 
+This method can be used to thread images using multiple CPU cores. See the [docs] (https://tesseract-ocr.github.io/tessdoc/FAQ#can-i-increase-speed-of-ocr). 
 
-### Using Word Attributes
+### Using WordFontAttributes
 
-In Tesserocr, Word Attributes denote the various "layers" within the text which include words and characters. You have to explicitily access these layers: 
-    from tesserocr import PyTessBaseAPI, RIL, iterate_level
+In Tesserocr, WordFontAttributes denote the various "layers" within the text which include words and characters. You have to explicitily access these layers: 
     
+    from tesserocr import PyTessBaseAPI, RIL, iterate_level
     with PyTessBaseAPI() as api:
         api.SetImageFile(img)
         api.Recognize()  # similar to GetUTF8Text() but doesn't require a specific encoding. 
         ri = api.GetIterator()  
-        level = RIL.SYMBOL  # Symbol is character, there are other levels you can access 
+        level = RIL.SYMBOL  # Symbol is the character, there are other levels you can access 
         for r in iterate_level(ri, level):
             symbol = r.GetUTF8Text(level)  
             conf = r.Confidence(level)
+            word_attributes = r.WordFontAttributes()
+
+Here, ``word_attributes`` is a dictionary of all of the font attributes, including: 
+
+- Font_name (str)
+- bold (bool)
+- italic (bool)
+- underlined (bool)
+- monospace (bool)
+- serif (bool)
+- smallcaps (bool)
+- pointsize (int)
+- font_id (int) (Tesseract id for font)
+
+You access these elements just like any dictionary. For example ``print(word_attributes['bold'])``
+
+``RIL.SYMBOL`` accesses each character. The other layers you can choose are:
+
+- BLOCK: (of text/image/separator line)
+- PARA: (within a block)
+- TEXTLINE (within a paragraph)
+- WORD (within a textline)
+
+if you choose a different level than the symbol, the returned ``word_attributes`` is a dictionary of all of the attributes of the first word in that level. 
+
+There is plenty more that Tesserocr does well such as returning the text's laguagen, layout information, bounding boxes, word boxes, following columns, etc. It is worth taking a look at the [docstrings](https://github.com/sirfz/tesserocr/blob/master/tesserocr.pyx). 
+
+Once you have the text returned, then what? Depending on your goal with the data, you will likely want to perform some postprocessing with NLP. 
+
+Go to next Page --->
