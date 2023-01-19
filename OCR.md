@@ -94,6 +94,31 @@ There are a few ways to read text: use ``PyTessBaseAPI`` in a ``with`` function,
     
 True, you don't have to use a ``with`` function, but then you would need to explicitly close the OCR reader when you are done using it by calling ``api.End()``. 
 
+### custom segmentation modes
+
+you can specify which type of page segmentation you want to employ in Tesseract. By default, Tesserocr uses PSM_AUTO. 
+
+
+|int value| Page segmentation modes| Attribute Equivalent| 
+|---|---|---|
+| 0 | Orientation and script detection (OSD) only. | OSD_ONLY = PSM_OSD_ONLY
+| 1 | Automatic page segmentation with OSD. | AUTO_OSD = PSM_AUTO_OSD
+| 2 | Automatic page segmentation, but no OSD, or OCR. | AUTO_ONLY = PSM_AUTO_ONLY
+| 3 | Fully automatic page segmentation, but no OSD. (Default) | AUTO = PSM_AUTO
+| 4 | Assume a single column of text of variable sizes. | SINGLE_COLUMN = PSM_SINGLE_COLUMN
+| 5 | Assume a single uniform block of vertically aligned text. | SINGLE_BLOCK_VERT_TEXT = PSM_SINGLE_BLOCK_VERT_TEXT
+| 6 | Assume a single uniform block of text. | SINGLE_BLOCK = PSM_SINGLE_BLOCK
+| 7 | Treat the image as a single text line. |  SINGLE_LINE = PSM_SINGLE_LINE
+| 8 | Treat the image as a single word. | SINGLE_WORD = PSM_SINGLE_WORD
+| 9 | Treat the image as a single word in a circle. | CIRCLE_WORD = PSM_CIRCLE_WORD
+| 10| Treat the image as a single character. | SINGLE_CHAR = PSM_SINGLE_CHAR
+| 11| Sparse text. Find as much text as possible in no particular order. | SPARSE_TEXT = PSM_SPARSE_TEXT
+| 12| Sparse text with OSD. | SPARSE_TEXT_OSD = PSM_SPARSE_TEXT_OSD
+| 13| Raw line. Treat the image as a single text line, bypassing hacks that are Tesseract-specific. | RAW_LINE = PSM_RAW_LINE
+
+
+You implement this when calling `PyTessBaseAPI()` for example, `PyTessBaseAPI(psm=1)`. The default is `PyTessBaseAPI(psm=3)`.
+
 #### image_to_string
 
     from PIL import Image
@@ -122,7 +147,7 @@ In Tesserocr, WordFontAttributes denote the various "layers" within the text whi
 Here, ``word_attributes`` is a dictionary of all of the font attributes, including: 
 
 - Font_name (str)
-- bold (bool)
+- bold (bool) (for Tesseract versions < 4.0)
 - italic (bool)
 - underlined (bool)
 - monospace (bool)
