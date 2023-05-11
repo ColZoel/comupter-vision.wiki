@@ -93,6 +93,16 @@ To do this:
      with PyTessBaseAPI() as api:
         api.SetVariable("tessedit_char_whitelist", open("path_to_whitelist.txt").read().strip())
 
+in this case, whitelist.txt could include the following: 
+
+
+ABCDEFGHIJKLMNOPQRSTUVWXYZ
+abcdefghijklmnopqrstuvwxyz
+0123456789
+
+
+which means Tesseract will not return punctuation or any other non-alphanumeric character (including accented characters). You can specify the punctuation you want to keep by simply putting it in the .txt file. If you don't include a whitelist, tesseract defaults to include all punctuation, accents, and alpha-numeric characters in the loaded language (for Latin-scripted languages like English and Spanish). 
+
 ### Read Text
 
 #### API
