@@ -81,6 +81,18 @@ IF you plan to use OpenCV for advanced image processing, there is a workaround.
 
 Notice that we change the color mapping before creating a Pillow image from the image array. 
 
+### Load Restricted Lexicon
+
+_The following code snippets include a `with` statement. This is helpful if you are looping over images or levels (explained below) to keep Tesseract in memory instead of loading the model upon each call. It is not necessary._
+
+If you have a specific set of characters you want to look for with Tesseract, you can set a whitelist of acceptable text. This removes the possibility that Tesseract would predict uncommon punctuation or other characters that you are certain are not contained in the document, thus returning more accurate text recognition. 
+
+To do this:
+     
+    from tesserocr import PyTessBaseAPI
+     with PyTessBaseAPI() as api:
+        api.SetVariable("tessedit_char_whitelist", open("path_to_whitelist.txt").read().strip())
+
 ### Read Text
 
 #### API
@@ -180,7 +192,7 @@ Here, ri.BlockType() returns the category of the recognized object and b.Boundin
 
 Here is a list of categories that can be recognized and returned by BlockType():
 
-|int value| Page segmentation modes (source: Tesseract)| Attribute Equivalent| 
+|int value| block type (source: Tesseract)| Attribute Equivalent| 
 |---|---|---|
 | 0 | Type is not yet known. Keep as the first element. | PT.UNKNOWN | 
 | 1 | Text that lives inside a column. | PT.FLOWING_TEXT| 
