@@ -83,7 +83,7 @@ Notice that we change the color mapping before creating a Pillow image from the 
 
 ### Read Text
 
-####API
+#### API
 There are a few ways to read text: use ``PyTessBaseAPI`` in a ``with`` function, the ``.image_to_string()`` or ``file_to_string`` attributes. 
 
     from tesserocr import PyTessBaseAPI
@@ -129,7 +129,78 @@ You implement this when calling `PyTessBaseAPI()` for example, `PyTessBaseAPI(ps
 
 This method can be used to thread images using multiple CPU cores. See the [docs] (https://tesseract-ocr.github.io/tessdoc/FAQ#can-i-increase-speed-of-ocr). 
 
+### Interal OCR Levels
+Tesserocr is able to access many internal aspects of Tesseract that you may not be able to (easily) view with Pytesseract. One such element that is extremely useful is the iterator over various levels in the OCR. 
+
+To access: 
+    from tesserocr import PyTessBaseAPI, RIL, iterate_level
+        with PyTessBaseAPI() as api:
+            api.SetImageFile(img)
+            api.Recognize()  # similar to GetUTF8Text() but doesn't require a specific encoding.
+            ri = api.GetIterator()  # <-- iterator
+            
+            level = RIL.SYMBOL  # OCR level
+            for r in iterate_level(ri, level):
+                symbol = r.GetUTF8Text(level)  
+                conf = r.Confidence(level)`
+
+
+``RIL.SYMBOL`` accesses each character. The other layers you can choose are:
+
+- BLOCK: (of text/image/separator line)
+- PARA: (within a block)
+- TEXTLINE (within a paragraph)
+- WORD (within a textline)
+
+These are the various chunks of the image that Tesseract will recognize and you can even loop inside each level for a smaller level via a nested loop 
+
+    from tesserocr import PyTessBaseAPI, RIL, iterate_level
+    with PyTessBaseAPI() as api:
+        api.SetImageFile(img)
+        api.Recognize()  # similar to GetUTF8Text() but doesn't require a specific encoding. 
+        ri = api.GetIterator()  ` # <-- iterator
+        level1 = RIL.BLOCK  # OCR level 
+        level2 = RIL.TEXTLINE 
+        
+        for r in iterate_level(ri, level1):
+            block = r.GetUTF8Text(level1)  
+            conf = r.Confidence(level1)
+            for b in iterate_level(ri, level2):
+               line = b.GetUTF8Text(level2)
+                conf = r.Confidence(level2)
+
+#### BLOCK OBJECTS
+There are a few useful functions for blocks. 
+
+    for b in iterate_level(ri, RIL.BLOCK):
+        block_type = ri.BlockType()
+        block_box = b.BoundingBoxInternal(RIL.BLOCK)
+
+Here, ri.BlockType() returns the category of the recognized object and b.BoundingBoxInternal(RIL.BLOCK) returns the a tuple of x,y,w,h of the bounding box, e.g. the coordinates of the top left corner and the width and height of the box.  
+
+Here is a list of categories that can be recognized and returned by BlockType():
+
+|int value| Page segmentation modes (source: Tesseract)| Attribute Equivalent| 
+|---|---|---|
+| 0 | Type is not yet known. Keep as the first element. | PT.UNKNOWN | 
+| 1 | Text that lives inside a column. | PT.FLOWING_TEXT| 
+| 2 | Text that spans more than one column. | PT.HEADING_TEXT | 
+| 3 | Text that is in a cross-column pull-out region. | PT.PULLOUT_TEXT | 
+| 4 | Partition belonging to an equation region. | PT.EQUATION | 
+| 5 | Partition has inline equation. | PT.INLINE_EQUATION | 
+| 6 | Partition belonging to a table region. | PT.TABLE | 
+| 7 | Text-line runs vertically. | PT.VERTICAL_TEXT | 
+| 8 | Text that belongs to an image. | PT.CAPTION_TEXT | 
+| 9 | Image that lives inside a column. | PT.FLOWING_IMAGE | 
+| 10 | Image that spans more than one column. | PT.HEADING_IMAGE | 
+| 11 | Image that is in a cross-column pull-out region.| PT.PULLOUT_IMAGE | 
+| 12 | Horizontal Line.| PT.HORZ_LINE | 
+| 13 | Vertical Line.| PT.VERT_LINE | 
+| 14 | Lies outside of any column.| PT.NOISE | 
+| 15 | Count.| PT.COUNT | 
+
 ### Using WordFontAttributes
+_Deprecated for Versions after Tesseract 3_
 
 In Tesserocr, WordFontAttributes denote the various "layers" within the text which include words and characters. You have to explicitily access these layers: 
     
@@ -158,14 +229,7 @@ Here, ``word_attributes`` is a dictionary of all of the font attributes, includi
 
 You access these elements just like any dictionary. For example ``print(word_attributes['bold'])``
 
-``RIL.SYMBOL`` accesses each character. The other layers you can choose are:
 
-- BLOCK: (of text/image/separator line)
-- PARA: (within a block)
-- TEXTLINE (within a paragraph)
-- WORD (within a textline)
-
-if you choose a different level than the symbol, the returned ``word_attributes`` is a dictionary of all of the attributes of the first word in that level. 
 
 There is plenty more that Tesserocr does well such as returning the text's laguagen, layout information, bounding boxes, word boxes, following columns, etc. It is worth taking a look at the [docstrings](https://github.com/sirfz/tesserocr/blob/master/tesserocr.pyx). 
 
